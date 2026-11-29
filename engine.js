@@ -1,3 +1,13 @@
+// Plain page names for visitors: "Publications", not "publications.md"
+const pageName = file => file.charAt(0).toUpperCase() + file.slice(1);
+
+// Pages, posts and the post list change often: always check with the server
+// for a newer copy instead of trusting the browser's stored one
+const fetchFresh = url => fetch(url, { cache: 'no-cache' });
+
+// The site's pages (About, Publications, ...) are the markdown files here
+const CONTENT_DIR = 'res/content';
+
 if (typeof config === 'undefined') throw new Error("config.js missing");
 if (typeof customCommands === 'undefined') console.warn("commands.js missing");
 
@@ -52,8 +62,7 @@ else openFile(config.startPage);
 // I did not change the variable names, but only 
 // the strings and arguments (from 'blog' to 'archive')
 if (config.blog?.enabled !== false) {
-    const manifestPath = config.blog?.manifestPath || 'posts/posts.json';
-    fetch(manifestPath).then(r => r.ok ? r.json() : []).then(posts => {
+    fetchFresh('res/posts/index.json').then(r => r.ok ? r.json() : []).then(posts => {
         if (posts.length > 0 && !config.files.includes('archive')) {
             config.files.push('archive');
             renderSidebar();
@@ -67,7 +76,7 @@ function renderSidebar() {
 
     container.innerHTML = config.files.map((file, index) => {
         const color = COLORS[index % COLORS.length];
-        return `<div class="file-node" id="node-${file}" onclick="openFile('${file}')"><i class="fab fa-markdown" style="color: ${color}"></i> ${file}.md</div>`;
+        return `<div class="file-node" id="node-${file}" onclick="openFile('${file}')"><i class="fas fa-file-lines" style="color: ${color}"></i> ${pageName(file)}</div>`;
     }).join('');
 
     linkContainer.innerHTML = config.links.map(link => `
@@ -619,8 +628,19 @@ function buildAlphaDashboard() {
     // left off the page for now; append them here again to bring them back
     // content.appendChild(hint);
     // content.appendChild(footer);
+    // A small thank-you to the template's author, under the theme dots
+    let credit = null;
+    if (ac.credit) {
+        credit = document.createElement('div');
+        credit.className = 'alpha-credit alpha-intro';
+        credit.style.setProperty('--d', '1.6s');
+        credit.innerHTML = ac.credit;
+        credit.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+    }
+
     content.appendChild(fortune);
     content.appendChild(themeSwitcher);
+    if (credit) content.appendChild(credit);
     dash.appendChild(content);
     document.body.appendChild(dash);
 
@@ -874,7 +894,8 @@ function initMouseTrackerBar() {
 }
 
 function attachImageListeners() {
-    const images = el.output.querySelectorAll('img');
+    // Card pictures belong to their card: clicking them follows the card instead
+    const images = el.output.querySelectorAll('img:not(.card-image)');
     const lb = document.getElementById('lightbox');
 
     images.forEach(img => {
@@ -893,7 +914,7 @@ function attachImageListeners() {
 async function openFile(filename, force = false) {
     if (state.currentFile === filename && !force) return;
     try {
-        const res = await fetch(`content/${filename}.md`);
+        const res = await fetchFresh(`${CONTENT_DIR}/${filename}.md`);
         if (!res.ok) throw new Error("File not found");
         let text = await res.text();
 
@@ -909,13 +930,13 @@ async function openFile(filename, force = false) {
         });
 
         if (window.Prism) window.Prism.highlightAllUnder(el.output);
+        enhancePage(filename);
         attachImageListeners();
         updateUI();
         el.scroll.scrollTop = 0;
         if (window.innerWidth < 768) toggleTree(false);
 
         // if (filename === 'blog') loadBlogCards();
-        if (filename === 'archive') loadBlogCards();
 
     } catch (e) {
         console.error(e);
@@ -960,7 +981,7 @@ function updateUI() {
         const color = fileIndex > -1 ? COLORS[fileIndex % COLORS.length] : 'var(--main)';
         return `
             <div class="tab ${active}" onclick="openFile('${file}')">
-                <i class="fas fa-file-code" style="color: ${color}"></i> ${file}.md
+                <i class="fas fa-file-code" style="color: ${color}"></i> ${pageName(file)}
                 <span class="tab-close" onclick="closeBufferEvent(event, '${file}')">&times;</span>
             </div>
         `;
@@ -1040,7 +1061,7 @@ function buildOverflowItem(file) {
         const fileIndex = config.files.indexOf(file);
         icon = 'fas fa-file-code';
         color = fileIndex > -1 ? COLORS[fileIndex % COLORS.length] : 'var(--main)';
-        label = file + '.md';
+        label = pageName(file);
     }
 
     const closeSpan = document.createElement('span');
@@ -1152,7 +1173,7 @@ window.initDuckDB = async function(sys) {
 
         const inserts = config.files.map(async (file) => {
             try {
-                const res = await fetch(`content/${file}.md`);
+                const res = await fetchFresh(`${CONTENT_DIR}/${file}.md`);
                 if (!res.ok) return;
                 const text = await res.text();
 
@@ -1585,17 +1606,148 @@ el.scroll.addEventListener('scroll', () => {
 
 const blogMeta = {};
 
-async function openBlogPost(slug) {
-    const bufferName = `blog:${slug}`;
+// ---------- res/: posts, articles and projects ----------
+// Every item is one markdown file in res/<kind>/ with the same header (see
+// res/README.md); `make res` collects the headers into res/<kind>/index.json.
+// A page lists a kind by holding an empty
+//   <div data-list="articles" data-type="journal" data-empty="..."></div>
+// which renderLists() fills with cards.
+const RES_DIR = 'res';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function loadIndex(kind) {
+    const res = await fetchFresh(`${RES_DIR}/${kind}/index.json`);
+    if (!res.ok) throw new Error(`Could not load ${kind}`);
+    return res.json();
+}
+
+const tagRow = item => (item.tags || []).length
+    ? `<p class="card-tags">${item.tags.map(t => `<code class="card-tag">${esc(t)}</code>`).join(' ')}</p>` : '';
+
+// The buttons under an article: "Download" for a pdf of your own, "View online"
+// for a page elsewhere (the publisher, a DOI, the journal); either, both or none
+function articleActions(item) {
+    const buttons = [];
+    if (item.pdf) buttons.push(`<a class="pub-download" href="${esc(item.pdf)}" download><i class="fas fa-file-arrow-down"></i> Download</a>`);
+    if (item.link) buttons.push(`<a class="pub-download" href="${esc(item.link)}" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> ${esc(item.link_label || 'View online')}</a>`);
+    return buttons.length ? `<p class="pub-actions">${buttons.join(' ')}</p>` : '';
+}
+
+// Articles and teaching: a card with title, an optional status badge (e.g.
+// "Under review"), subtitle, description and the buttons above
+function articleCard(item) {
+    return `
+        <div class="pub-card">
+            <h3>${esc(item.title)}${item.status ? ` <span class="card-status">${esc(item.status)}</span>` : ''}</h3>
+            ${item.subtitle ? `<p class="card-sub"><em>${esc(item.subtitle)}</em></p>` : ''}
+            ${item.description ? `<p>${esc(item.description)}</p>` : ''}
+            ${tagRow(item)}
+            ${articleActions(item)}
+        </div>`;
+}
+
+// Posts and projects: a clickable card with an optional cover picture
+function itemCard(kind, item) {
+    const target = item.link || `${kind}/${item.slug}`;
+    return `
+        <div class="project-card clickable" role="link" tabindex="0" data-target="${esc(target)}">
+            ${item.image ? `<img class="card-image" src="${esc(item.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+            <h3>${esc(item.title)}</h3>
+            ${(item.subtitle || item.date) ? `<p class="card-sub"><em>${esc(item.subtitle || item.date)}</em></p>` : ''}
+            ${item.description ? `<p>${esc(item.description)}</p>` : ''}
+            ${tagRow(item)}
+        </div>`;
+}
+
+async function renderLists() {
+    for (const box of el.output.querySelectorAll('[data-list]')) {
+        const kind = box.dataset.list;
+        try {
+            let items = await loadIndex(kind);
+            if (box.dataset.type) items = items.filter(i => (i.type || '').toLowerCase() === box.dataset.type.toLowerCase());
+            if (!items.length) {
+                box.innerHTML = `<p class="list-empty">${esc(box.dataset.empty || 'Nothing here yet.')}</p>`;
+                continue;
+            }
+            // Articles and teaching are plain cards; posts and projects open a page
+            if (kind === 'articles' || kind === 'teaching') {
+                box.className = 'pub-list';
+                box.innerHTML = items.map(articleCard).join('');
+            } else {
+                box.className = 'project-grid';
+                box.innerHTML = items.map(i => itemCard(kind, i)).join('');
+                box.querySelectorAll('.project-card').forEach(card => {
+                    const go = () => followLink(card.dataset.target);
+                    card.addEventListener('click', go);
+                    card.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+                });
+            }
+        } catch (err) {
+            console.error(err);
+            box.innerHTML = `<p class="list-empty">Could not load the list.</p>`;
+        }
+    }
+}
+
+// ---------- Page enhancer ----------
+// Pages stay plain markdown; after rendering, a link to post:<slug> or
+// project:<slug> opens that page, and the [data-list] boxes are filled.
+
+// Where a card or a link goes: post:<slug>, project:<slug>, posts/<slug>,
+// projects/<slug>, a web address, a :command or another page
+function followLink(href) {
+    if (href.startsWith('post:')) openBlogPost(`posts/${href.slice(5)}`);
+    else if (href.startsWith('project:')) openBlogPost(`projects/${href.slice(8)}`);
+    else if (/^https?:/.test(href)) window.open(href, '_blank', 'noopener');
+    else if (href.startsWith(':')) executeCmd(href);
+    else if (/^(posts|projects)\//.test(href)) openBlogPost(href);
+    else openFile(href.replace(/\.md$/, ''));
+}
+
+// The first real paragraph of each section opens with a large initial. Only
+// top-level paragraphs after a heading that run to two lines or more get one,
+// so greetings, one-liners and the text inside cards are left alone.
+function markDropCaps() {
+    const lh = parseFloat(getComputedStyle(el.output).lineHeight) || 30;
+    let wantDrop = false;
+    [...el.output.children].forEach(node => {
+        if (/^H[12]$/.test(node.tagName)) wantDrop = true;
+        else if (wantDrop && node.tagName === 'P' && node.offsetHeight >= lh * 1.8
+                 && /^\p{L}/u.test(node.textContent.trim())) {
+            node.classList.add('drop');
+            wantDrop = false;
+        }
+        // A list, code block or picture opens the section: no initial after it
+        else if (node.tagName !== 'P') wantDrop = false;
+    });
+}
+
+function enhancePage(page) {
+    el.output.dataset.page = page;
+
+    el.output.querySelectorAll('a[href^="post:"], a[href^="project:"]').forEach(a => {
+        a.addEventListener('click', e => { e.preventDefault(); followLink(a.getAttribute('href')); });
+    });
+
+    markDropCaps();
+    renderLists();
+}
+
+// Opens one item of res/ as its own page: id is "posts/<slug>" or
+// "projects/<slug>" (a bare slug means a post)
+async function openBlogPost(id) {
+    if (!id.includes('/')) id = `posts/${id}`;
+    const bufferName = `blog:${id}`;
     if (state.currentFile === bufferName) return;
 
     try {
-        const postsDir = config.blog?.postsDir || 'posts';
-        const res = await fetch(`${postsDir}/${slug}.md`);
-        if (!res.ok) throw new Error('Post not found');
+        const res = await fetchFresh(`${RES_DIR}/${id}.md`);
+        if (!res.ok) throw new Error('Page not found');
         const raw = await res.text();
 
         const fmMatch = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+        const slug = id.split('/').pop();
         let title = slug, content = raw;
         if (fmMatch) {
             const fmBlock = fmMatch[1];
@@ -1604,7 +1756,7 @@ async function openBlogPost(slug) {
             if (titleMatch) title = titleMatch[1].trim().replace(/^['"]|['"]$/g, '');
         }
 
-        blogMeta[bufferName] = { slug, title };
+        blogMeta[bufferName] = { slug: id, title };
 
         const fullMarkdown = `# ${title}\n\n${content}`;
 
@@ -1612,6 +1764,7 @@ async function openBlogPost(slug) {
         if (!state.openBuffers.includes(bufferName)) state.openBuffers.push(bufferName);
 
         el.output.innerHTML = parseIcons(marked.parse(fullMarkdown));
+        enhancePage('post');
 
         el.output.querySelectorAll('a').forEach(a => {
             if (a.href && a.href.startsWith('http')) a.target = '_blank';
@@ -1624,44 +1777,11 @@ async function openBlogPost(slug) {
         if (window.innerWidth < 768) toggleTree(false);
     } catch (e) {
         console.error(e);
-        el.output.innerHTML = `<h1 style="color:var(--red)">Error: Could not load blog post</h1>`;
+        el.output.innerHTML = `<h1 style="color:var(--red)">Error: Could not load this page</h1>`;
     }
 }
 
 window.openBlogPost = openBlogPost;
-
-async function loadBlogCards() {
-    const grid = document.getElementById('blog-posts-grid');
-    const empty = document.getElementById('blog-posts-empty');
-    if (!grid) return;
-
-    try {
-        const res = await fetch(config.blog?.manifestPath || 'posts/posts.json');
-        if (!res.ok) throw new Error('Could not load posts');
-        const posts = await res.json();
-
-        if (posts.length === 0) {
-            if (empty) empty.style.display = 'block';
-            return;
-        }
-
-        grid.innerHTML = posts.map(post => `
-            <div class="blog-card" onclick="openBlogPost('${post.slug}')">
-                ${post.image ? `<img src="${post.image}" onerror="this.style.display='none'">` : ''}
-                <div class="blog-card-body">
-                    <div class="blog-card-title">${post.title}</div>
-                    <div class="blog-card-meta">
-                        ${post.date} ${post.tags.map(t => `<span class="blog-tag">${t}</span>`).join(' ')}
-                    </div>
-                    <div class="blog-card-desc">${post.description}</div>
-                </div>
-            </div>
-        `).join('');
-    } catch (e) {
-        console.error(e);
-        grid.innerHTML = '<p style="color:var(--comment)">Could not load posts.</p>';
-    }
-}
 
 window.openFile = openFile;
 window.toggleTree = toggleTree;

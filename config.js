@@ -5,6 +5,9 @@ const config = {
     files: [
         // 'home',
         'about',
+        'publications',
+        'teaching',
+        'projects',
         'archive'
     ],
 
@@ -38,6 +41,8 @@ const config = {
             // { quote: 'Mathematics is the art of giving the same name to different things.', author: 'Henri Poincaré' },
             // { quote: 'Program testing can be used to show the presence of bugs, but never to show their absence.', author: 'Edsger W. Dijkstra' },
         ],
+        // A line under the theme dots crediting the template this site grew from
+        credit: 'built on <a href="https://github.com/vojay-dev/neovim-web">neovim-web</a> by <a href="https://github.com/vojay-dev">Volker Janz</a>',
         // cmd: a file name, a ':command', or a dashboard built-in ('@telescope',
         // '@theme', '@cv') that runs on top of the dashboard and keeps it open
         actions: [
@@ -55,9 +60,9 @@ const config = {
 
     meta: {
         description: 'Mauro\'s website',
-        ogImage: 'images/og-image.png',
-        favicon: 'images/favicon.svg',
-        favicon32: 'images/favicon-32.png',
+        ogImage: 'res/images/og-image.png',
+        favicon: 'res/images/favicon.svg',
+        favicon32: 'res/images/favicon-32.png',
     },
 
     analytics: {
@@ -69,10 +74,9 @@ const config = {
         email: 'mauro.milella@unife.it'
     },
 
+    // Posts, articles and projects live in res/ (see res/README.md)
     archive: {
-        enabled: true,
-        manifestPath: 'posts/posts.json',
-        postsDir: 'posts'
+        enabled: true
     },
 
     themes: [

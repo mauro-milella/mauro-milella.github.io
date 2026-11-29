@@ -48,7 +48,7 @@ const customCommands = {
     'cv': {
         desc: 'Download curriculum',
         fn: (args, sys) => {
-            const cvPath = '/resources/cv.pdf'; 
+            const cvPath = 'res/cv/cv.pdf';
             const link = document.createElement('a');
             link.href = cvPath;
             link.download = 'mauro_milella_cv.pdf';
