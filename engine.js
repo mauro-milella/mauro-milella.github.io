@@ -259,14 +259,16 @@ function runAlphaAction(cmd) {
         alphaBuiltins[cmd]();
         return;
     }
-    // Let the chosen body flash, and a little ship take off from it into warp
-    const i = (config.alpha?.actions || []).findIndex(a => a.cmd === cmd);
+    // Let the chosen body flash; entering through the sun also sends a little
+    // ship off into warp
+    const actions = config.alpha?.actions || [];
+    const i = actions.findIndex(a => a.cmd === cmd);
     let from = null;
     document.querySelectorAll('#alpha-dashboard .solar-body').forEach(b => {
         b.classList.toggle('launch', +b.dataset.i === i);
         if (+b.dataset.i === i) from = b;
     });
-    if (isAlphaActive()) launchShip(from);
+    if (isAlphaActive() && actions[i]?.primary) launchShip(from);
     hideAlpha();
     if (cmd.startsWith(':')) {
         executeCmd(cmd);
