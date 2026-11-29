@@ -1,0 +1,27 @@
+[
+  {
+    "slug": "dreamchaser",
+    "title": "Dreamchaser",
+    "date": "2026-11-29",
+    "description": "Aubrey's tale: a pixel-art platformer made with Godot, playable in the browser. Still a work in progress.",
+    "image": "res/images/dreamchaser.png",
+    "tags": [
+      "game",
+      "godot",
+      "pixel art"
+    ]
+  },
+  {
+    "slug": "sorting-algorithms",
+    "title": "Sorting algorithms",
+    "date": "2026-02-24",
+    "description": "A small C framework for benchmarking sorting algorithms and their optimisations, written as a workshop for the Algorithms and Data Structures course at the University of Ferrara.",
+    "image": "res/images/sorting-algorithms.png",
+    "tags": [
+      "c",
+      "algorithms",
+      "benchmarking",
+      "teaching"
+    ]
+  }
+]

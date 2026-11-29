@@ -1,0 +1,60 @@
+[
+  {
+    "slug": "2027-counterexample-guided-certification-by-retrain",
+    "title": "Counterexample-Guided Certification-by-Retrain of Symbolic Ensembles",
+    "date": "2027-02-20",
+    "subtitle": "M. Milella, A. Paparella, M. Perrotta, G. Sciavicco, M. Zavatteri · ICAART · 2027",
+    "description": "We propose a general schema for formally verify ensembles of decision and regression models.",
+    "type": "Conference",
+    "link": "https://icaart.scitevents.org/?y=2027",
+    "link_label": "Conference's Page",
+    "status": "Publishing"
+  },
+  {
+    "slug": "2026-modal-association-rules-kbs",
+    "title": "Association Rule Mining for Non-Tabular Data",
+    "date": "2026-11-29",
+    "subtitle": "M. Milella, G. Pagliarini, G. Sciavicco, I. E. Stan · Knowledge Based Systems · 2026",
+    "description": "We propose a general schema for mining association rules from non-tabular data, highlighting the subtle problems you encounter when counting patterns in data viewed as finite graph-like logical model.",
+    "type": "Journal",
+    "link": "https://www.sciencedirect.com/journal/knowledge-based-systems",
+    "link_label": "Journal's page",
+    "status": "Publishing"
+  },
+  {
+    "slug": "2025-temporal-association-rules-from-motifs",
+    "title": "Temporal Association Rules from Motifs",
+    "date": "2025-10-13",
+    "subtitle": "M. Milella, G. Pagliarini, G. Sciavicco, I. E. Stan · TIME · 2025",
+    "description": "We extract hand signs and gait patterns from multivariate series, leveraging Halpern and Shoham's modal logic of time intervals and propositional letters wrapping motifs.",
+    "type": "Conference",
+    "link": "https://ceur-ws.org/Vol-3284/492.pdf"
+  },
+  {
+    "slug": "2024-modal-fpgrowth",
+    "title": "ModalFP-Growth: Efficient Extraction of Modal Association Rules from Non-Tabular Data",
+    "date": "2024-11-13",
+    "subtitle": "M. Milella, G. Pagliarini, G. Sciavicco, I. E. Stan · ICTCS · 2024",
+    "description": "We generalize the FP-Growth algorithm to deal with Kripke models.",
+    "type": "Conference",
+    "link": "https://ceur-ws.org/Vol-3811/paper150.pdf"
+  },
+  {
+    "slug": "2022-on-modal-logic-association-rule-mining",
+    "title": "On Modal Logic Association Rule Mining",
+    "date": "2022-11-29",
+    "subtitle": "M. Milella, E. M. Velasco, G. Pagliarini, G. Sciavicco, I. E. Stan · ICTCS · 2022",
+    "description": "We propose a generalization of a famous algorithm for performing association rule mining, namely, Apriori, but from the perspective of modal logic, viewing data as Kripke models.",
+    "type": "Conference",
+    "link": "https://ceur-ws.org/Vol-3284/492.pdf"
+  },
+  {
+    "slug": "2022-multi-models-multi-formulas-finite-model-checking",
+    "title": "Multi-Models and Multi-Formulas Finite Model Checking for Modal Logic Formulas Induction",
+    "date": "2022-11-28",
+    "subtitle": "M. Milella, G. Pagliarini, A. Paradiso, I. E. Stan · OVERLAY · 2022",
+    "description": "An exercise of dynamic programming on the problem of repeatedly call model checking on formulas of propositional modal logic.",
+    "type": "Conference",
+    "link": "https://overlay.uniud.it/workshop/2022/papers/paper13.pdf"
+  }
+]

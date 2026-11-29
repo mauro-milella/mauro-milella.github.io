@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "2023-programming-in-c",
+    "title": "Programming in C and Matlab",
+    "subtitle": "Teaching assistant · University of Ferrara · 2023/2024",
+    "description": "The very basics of scientific computing.",
+    "type": "Teaching"
+  },
+  {
+    "slug": "2023-trama",
+    "title": "Trama: caso studio per design e sviluppo di applicazioni real-time",
+    "subtitle": "Bachelor's thesis · E. Favale · 2023",
+    "description": "This thesis is part of a wider project regarding the development of a real-time system for monitoring life parameters. This work is about the development of the web application, mainly leveraging the framework Laravel.",
+    "type": "Mentoring"
+  },
+  {
+    "slug": "2024-algorithms-and-data-structures",
+    "title": "Algorithms and Data Structures",
+    "subtitle": "Teaching assistant · University of Ferrara · 2024/2027",
+    "description": "I prepared simulations of coding competitions and technical interviews. I also implement, together with the students, a framework for benchmarking a suite of incrementally harder sorting algorithms (everything is written in C). Check it out by browsing the projects folder, here in this website.",
+    "type": "Teaching"
+  },
+  {
+    "slug": "2025-symbolic-vs-subsymbolic-nlp",
+    "title": "Symbolic versus Sub-symbolic NLP Classification: Baselines and Research Direction",
+    "subtitle": "Master's thesis · A. Celentano · 2025",
+    "description": "todo: I still have to write this part.",
+    "type": "mentoring"
+  }
+]
