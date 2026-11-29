@@ -354,8 +354,24 @@ const AlphaFX = (() => {
     // the pointer only tilts the view a little. Clicks do nothing (on purpose).
     const sky = (() => {
         const NEAR = 0.25, FAR = 3.2, SPEED = 0.05;
+        // Entering the site: a short jump to warp speed. The sky accelerates
+        // to WARP_PEAK, stretches into streaks, then settles back to its drift
+        const WARP_UP = 0.28, WARP_HOLD = 0.32, WARP_DOWN = 1.0, WARP_PEAK = 3.4;
         let canvas, ctx, dpr = 1, W = 0, H = 0, f = 1;
-        let items = [], rects = [], floor = 0.14, tiltX = 0, tiltY = 0;
+        let items = [], rects = [], floor = 0.14, tiltX = 0, tiltY = 0, warpT0 = -1e9;
+
+        function warp(now) {
+            warpT0 = now;
+        }
+
+        // 0 → 1 → 0 over the jump, eased at both ends
+        function warpLevel(now) {
+            const t = (now - warpT0) / 1000;
+            if (t < 0 || t > WARP_UP + WARP_HOLD + WARP_DOWN) return 0;
+            if (t < WARP_UP) return smoothstep(0, WARP_UP, t);
+            if (t < WARP_UP + WARP_HOLD) return 1;
+            return 1 - smoothstep(0, WARP_DOWN, t - WARP_UP - WARP_HOLD);
+        }
 
         function mount() {
             if (canvas) return;
@@ -434,7 +450,11 @@ const AlphaFX = (() => {
 
         function frame(now, dt) {
             const pal = palette();
-            const gain = pal.fieldGain * (1 - (1 - PAGE_GAIN) * calm);
+            const w = warpLevel(now);
+            // During the jump the sky shines at full strength, even behind a page
+            const gain = Math.max(pal.fieldGain * (1 - (1 - PAGE_GAIN) * calm), pal.fieldGain * w);
+            const speed = SPEED + WARP_PEAK * w * w;
+            const trail = 0.45 * w;
             // A gentle tilt towards the pointer, gone when it leaves the window
             const k = Math.min(1, dt * 1.5);
             tiltX += (pointer.presence * (pointer.x / W - 0.5) * 0.12 - tiltX) * k;
@@ -447,7 +467,7 @@ const AlphaFX = (() => {
             const vx = W / 2, vy = H / 2;
             let font = '';
             for (const it of items) {
-                it.Z -= SPEED * dt * (it.kind === 'planet' ? 0.5 : 1);
+                it.Z -= speed * dt * (it.kind === 'planet' ? 0.5 : 1);
                 let x = vx + (it.X - tiltX) / it.Z * f, y = vy + (it.Y - tiltY) / it.Z * f;
                 if (it.Z < NEAR || x < -60 || x > W + 60 || y < -60 || y > H + 60) {
                     spawn(it, true);
@@ -455,8 +475,19 @@ const AlphaFX = (() => {
                     y = vy + (it.Y - tiltY) / it.Z * f;
                 }
                 const near = 1 / it.Z;
-                const alpha = clamp((FAR - it.Z) / 0.6, 0, 1) * gain * dim(x, y);
+                // At warp the text column stops dimming: the whole view streaks
+                const alpha = clamp((FAR - it.Z) / 0.6, 0, 1) * gain * (w > 0.05 ? Math.max(dim(x, y), w) : dim(x, y));
                 if (alpha < 0.02) continue;
+                if (trail > 0.02) {
+                    // A streak back to where the star appeared a moment ago
+                    const z2 = it.Z + trail;
+                    const x2 = vx + (it.X - tiltX) / z2 * f, y2 = vy + (it.Y - tiltY) / z2 * f;
+                    ctx.globalAlpha = alpha * Math.min(1, 0.35 + w) * (it.kind === 'dot' ? 0.4 + 0.6 * it.m : 0.8);
+                    ctx.strokeStyle = it.kind === 'sym' ? pal.accents[it.c] : pal.fg;
+                    ctx.lineWidth = clamp(0.6 + near * 0.5, 0.6, 2.6);
+                    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke();
+                    if (w > 0.6) continue;
+                }
                 if (it.kind === 'dot') {
                     const r = 0.4 + (0.6 + 1.4 * it.m) * near * 0.55;
                     ctx.globalAlpha = alpha * (0.15 + 0.6 * it.m) * clamp(near * 0.9, 0.3, 1);
@@ -479,7 +510,7 @@ const AlphaFX = (() => {
             ctx.setTransform(1, 0, 0, 1, 0, 0);
         }
 
-        return { mount, layout, avoid, frame, ripple() {}, retheme() {} };
+        return { mount, layout, avoid, frame, ripple() {}, retheme() {}, warp };
     })();
 
     // --- NAME ---
@@ -1053,8 +1084,15 @@ const AlphaFX = (() => {
         if (!raf) play();
     }
 
+    // The jump to warp speed when entering the site (the 3D sky only)
+    function warp() {
+        if (!backdrop || reduced() || !bg?.warp) return;
+        bg.warp(performance.now());
+        if (!raf) play();
+    }
+
     // The intro is over once the name has landed and the first line is typed
     const introDone = () => name.settled(performance.now()) && typer.firstLineDone();
 
-    return { start, stop, leave, introDone, canDraw };
+    return { start, stop, leave, warp, introDone, canDraw };
 })();

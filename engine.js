@@ -214,14 +214,59 @@ const alphaBuiltins = {
     },
 };
 
+// ---------- Leaving the dashboard: a little ship jumps to warp ----------
+// The ship takes off from the chosen sun or planet and shrinks into the
+// vanishing point in the middle of the screen; as it gets there the sky
+// behind jumps to warp speed (AlphaFX.warp) and the page appears.
+const SHIP_MS = 420;
+
+function launchShip(fromEl) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = window.innerWidth, H = window.innerHeight;
+    let x0 = W / 2, y0 = H * 0.8;
+    if (fromEl) {
+        const r = (fromEl.querySelector('.solar-dot') || fromEl).getBoundingClientRect();
+        x0 = r.left + r.width / 2;
+        // the sun only shows its upper half
+        y0 = fromEl.classList.contains('solar-sun') ? r.top + r.height * 0.25 : r.top + r.height / 2;
+    }
+    const x1 = W / 2, y1 = H / 2;
+    const angle = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI + 90;
+
+    const ship = document.createElement('div');
+    ship.className = 'warp-ship';
+    ship.setAttribute('aria-hidden', 'true');
+    ship.innerHTML = `
+        <svg viewBox="-12 -18 24 40" width="24" height="40">
+            <path class="warp-flame" d="M -4 13 Q 0 24 4 13 Z" />
+            <path class="warp-hull" d="M 0 -16 C 5 -9 6 -2 5 8 L 9 14 L 3 12 L 0 14 L -3 12 L -9 14 L -5 8 C -6 -2 -5 -9 0 -16 Z" />
+            <circle class="warp-window" cx="0" cy="-5" r="2.4" />
+        </svg>`;
+    document.body.appendChild(ship);
+
+    const at = (x, y, s) => `translate(${x - 12}px, ${y - 20}px) rotate(${angle}deg) scale(${s})`;
+    const anim = ship.animate([
+        { transform: at(x0, y0, 1.5), opacity: 1, offset: 0 },
+        { transform: at(x0 + (x1 - x0) * 0.12, y0 + (y1 - y0) * 0.12, 1.8), opacity: 1, offset: 0.25 },
+        { transform: at(x1, y1, 0.05), opacity: 0, offset: 1 },
+    ], { duration: SHIP_MS, easing: 'cubic-bezier(0.55, 0, 0.9, 0.4)', fill: 'forwards' });
+    anim.onfinish = () => ship.remove();
+    setTimeout(() => AlphaFX.warp(), SHIP_MS * 0.6);
+}
+
 function runAlphaAction(cmd) {
     if (alphaBuiltins[cmd]) {
         alphaBuiltins[cmd]();
         return;
     }
-    // Let the chosen entry flash while the dashboard leaves
+    // Let the chosen body flash, and a little ship take off from it into warp
     const i = (config.alpha?.actions || []).findIndex(a => a.cmd === cmd);
-    document.querySelectorAll('#alpha-dashboard .alpha-btn').forEach((b, j) => b.classList.toggle('launch', j === i));
+    let from = null;
+    document.querySelectorAll('#alpha-dashboard .solar-body').forEach(b => {
+        b.classList.toggle('launch', +b.dataset.i === i);
+        if (+b.dataset.i === i) from = b;
+    });
+    if (isAlphaActive()) launchShip(from);
     hideAlpha();
     if (cmd.startsWith(':')) {
         executeCmd(cmd);
@@ -569,20 +614,7 @@ function buildAlphaDashboard() {
     prompt.innerHTML = `<span class="alpha-first-char">~</span><span class="alpha-prompt-sym">λ</span><span class="alpha-typed"></span><span class="alpha-caret"></span>`;
     if (ac.subtitleColor) prompt.querySelector('.alpha-typed').style.color = ac.subtitleColor;
 
-    const buttons = document.createElement('div');
-    buttons.className = 'alpha-buttons';
-
-    (ac.actions || []).forEach((a, i) => {
-        const btn = document.createElement('div');
-        btn.className = `alpha-btn alpha-intro${a.primary ? ' primary' : ''}`;
-        btn.setAttribute('role', 'button');
-        btn.style.setProperty('--d', `${0.85 + i * 0.06}s`);
-        btn.innerHTML = `<i class="${a.icon}"></i><span class="alpha-label">${a.label}</span><span class="alpha-key">${a.key}</span>`;
-        // Hovering only highlights (CSS :hover); the keyboard selection moves with
-        // j/k alone, so the Enter key still means the Enter button after a stray hover
-        btn.addEventListener('click', () => runAlphaAction(a.cmd));
-        buttons.appendChild(btn);
-    });
+    const buttons = buildAlphaSolar(ac.actions || []);
 
     const hint = document.createElement('div');
     hint.className = 'alpha-hint alpha-intro';
@@ -646,7 +678,7 @@ function buildAlphaDashboard() {
 
     // Swallow clicks on the controls until the intro is over
     const guard = e => {
-        if (!alphaReady && e.target.closest('.alpha-btn, .alpha-theme-dot')) {
+        if (!alphaReady && e.target.closest('.solar-body, .alpha-theme-dot')) {
             e.preventDefault();
             e.stopPropagation();
         }
@@ -655,6 +687,121 @@ function buildAlphaDashboard() {
     dash.addEventListener('click', guard, true);
 
     return dash;
+}
+
+// ---------- The hero menu as a solar system ----------
+// The sun (the primary action) rises from the bottom edge; each other action is
+// a planet resting on a half orbit above it, from the innermost outwards. The
+// planets float a little around their resting angle; hovering or focusing one
+// lights its orbit in the planet's colour.
+const SOLAR = {
+    sun: 0.105,       // sun radius, as a share of the system's width
+    inner: 0.2,       // innermost orbit radius
+    step: 0.068,      // distance between orbits
+    sway: 3.2,        // how far a planet floats along its orbit, in degrees
+    bob: 2.5,         // and in and out of it, in pixels
+};
+
+function buildAlphaSolar(actions) {
+    const box = document.createElement('div');
+    box.className = 'alpha-solar alpha-intro';
+    box.style.setProperty('--d', '0.85s');
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.classList.add('solar-orbits');
+    svg.setAttribute('aria-hidden', 'true');
+    box.appendChild(svg);
+
+    const glow = document.createElement('div');
+    glow.className = 'solar-glow';
+    box.appendChild(glow);
+
+    const planets = [], orbits = [];
+    let nextRing = 0;
+    actions.forEach((a, i) => {
+        const b = document.createElement('div');
+        b.dataset.i = i;
+        b.setAttribute('role', 'button');
+        b.setAttribute('tabindex', '0');
+        b.setAttribute('aria-label', a.label);
+        b.title = `${a.label} (${a.key})`;
+        if (a.primary) {
+            b.className = 'solar-body solar-sun';
+            b.innerHTML = `<span class="solar-sun-face"><span class="solar-sun-key">↵</span><span class="solar-sun-label">${a.label}</span></span>`;
+        } else {
+            b.className = 'solar-body solar-planet';
+            b.style.setProperty('--c', `var(--${a.color || 'main'})`);
+            b.innerHTML = `<span class="solar-label">${a.label}<span class="solar-key">${a.key}</span></span>`
+                + `<span class="solar-dot"><i class="${a.icon}"></i></span>`;
+            // Planets may share an orbit (a.orbit); otherwise each takes the next one out
+            const ring = a.orbit ?? nextRing;
+            nextRing = Math.max(nextRing, ring + 1);
+            if (!orbits[ring]) {
+                orbits[ring] = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                orbits[ring].classList.add('solar-orbit');
+                svg.appendChild(orbits[ring]);
+            }
+            const path = orbits[ring];
+            const p = { el: b, path, ring, angle: a.angle ?? -90,
+                        period: 9 + (i * 2.7) % 6, phase: i * 1.9 };
+            planets.push(p);
+            // A shared orbit lights up in the colour of whichever planet is hovered
+            const lit = on => {
+                if (on) path.style.setProperty('--c', `var(--${a.color || 'main'})`);
+                path.classList.toggle('lit', on);
+            };
+            b.addEventListener('mouseenter', () => lit(true));
+            b.addEventListener('mouseleave', () => lit(false));
+            b.addEventListener('focus', () => lit(true));
+            b.addEventListener('blur', () => lit(false));
+        }
+        b.addEventListener('click', () => runAlphaAction(a.cmd));
+        b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); runAlphaAction(a.cmd); } });
+        box.appendChild(b);
+    });
+
+    // Geometry follows the box's width; orbits are redrawn on resize only
+    let W = 0, H = 0;
+    const layout = () => {
+        W = box.clientWidth;
+        if (!W) return;
+        // Tall enough for the outermost orbit plus the label above its planet
+        H = Math.round(W * (SOLAR.inner + Math.max(orbits.length - 1, 0) * SOLAR.step) + 58);
+        box.style.height = `${H}px`;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        // never so small that ↵ and its label stop fitting in the visible half
+        const sunR = Math.max(SOLAR.sun * W, 50);
+        box.style.setProperty('--sun', `${sunR * 2}px`);
+        planets.forEach(p => { p.R = (SOLAR.inner + p.ring * SOLAR.step) * W; });
+        orbits.forEach((path, ring) => {
+            const R = (SOLAR.inner + ring * SOLAR.step) * W;
+            path.setAttribute('d', `M ${W / 2 - R} ${H} A ${R} ${R} 0 0 1 ${W / 2 + R} ${H}`);
+        });
+    };
+
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const place = t => {
+        planets.forEach(p => {
+            const s = still ? 0 : Math.sin(t / p.period * 2 * Math.PI + p.phase);
+            const c = still ? 0 : Math.cos(t / (p.period * 0.77) * 2 * Math.PI + p.phase);
+            const a = (p.angle + SOLAR.sway * s) * Math.PI / 180;
+            const r = p.R + SOLAR.bob * c;
+            const x = W / 2 + r * Math.cos(a), y = H + r * Math.sin(a);
+            p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        });
+    };
+
+    const tick = now => {
+        if (!box.isConnected) return;
+        const dash = box.closest('.alpha-dashboard');
+        if (dash?.classList.contains('active') && !document.hidden) {
+            if (box.clientWidth !== W) layout();
+            place(now / 1000);
+        }
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(now => { layout(); place(now / 1000); requestAnimationFrame(tick); });
+    return box;
 }
 
 function syncAlphaThemeUI(themeName) {
@@ -713,7 +860,7 @@ function showAlpha() {
 
     clearTimeout(alphaHideTimer);
     dash.classList.remove('leaving');
-    dash.querySelectorAll('.alpha-btn.launch').forEach(b => b.classList.remove('launch'));
+    dash.querySelectorAll('.solar-body.launch').forEach(b => b.classList.remove('launch'));
 
     const fortunes = ac.fortunes || [];
     const fortune = dash.querySelector('.alpha-fortune');
@@ -1568,8 +1715,7 @@ document.addEventListener('keydown', e => {
         // Nothing happens until the intro has played out
         if (!alphaReady) return;
         if (key === ':') { hideAlpha(); setMode('COMMAND'); return; }
-        if (key === 'j' || key === 'arrowdown') { selectAlphaBtn(alphaSel + 1); return; }
-        if (key === 'k' || key === 'arrowup') { selectAlphaBtn(alphaSel - 1); return; }
+        // Enter always means the sun; every planet has its own letter
         if (key === 'enter') { activateAlphaBtn(); return; }
         if (alphaKeyMap[key]) { alphaKeyMap[key](); return; }
         // Any other key does nothing: the way in is the Enter button

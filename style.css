@@ -2847,3 +2847,222 @@ body.alpha-open .mobile-toggle {
     padding: 0 8px;
     white-space: nowrap;
 }
+
+/* ======================= HERO MENU: A SOLAR SYSTEM =======================
+   buildAlphaSolar (engine.js) places the planets; the sun rises from the
+   bottom edge, so its lower half is cut off by the box and only the visible
+   half can be clicked. */
+.alpha-solar {
+    position: relative;
+    width: min(640px, 100%);
+    height: 300px; /* set from the width by engine.js */
+    margin: 4px auto 12px;
+    overflow: hidden;
+    pointer-events: none; /* wakes up with .ready, like the old buttons */
+}
+
+.alpha-dashboard.ready .alpha-solar {
+    pointer-events: auto;
+}
+
+.solar-orbits {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.solar-orbit {
+    fill: none;
+    stroke: var(--selection);
+    stroke-width: 1;
+    transition: stroke 0.2s, stroke-width 0.2s;
+}
+
+.solar-orbit.lit {
+    stroke: var(--c);
+    stroke-width: 2;
+}
+
+.solar-glow {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: calc(var(--sun, 130px) * 2.4);
+    height: calc(var(--sun, 130px) * 2.4);
+    transform: translate(-50%, 50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--main) 30%, transparent), transparent 65%);
+    pointer-events: none;
+    transition: opacity 0.25s;
+    opacity: 0.7;
+}
+
+.alpha-solar:has(.solar-sun:hover) .solar-glow,
+.alpha-solar:has(.solar-sun:focus-visible) .solar-glow {
+    opacity: 1;
+}
+
+/* The sun: a circle centred on the bottom edge; ↵ and its label sit in the visible half */
+.solar-sun {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: var(--sun, 130px);
+    height: var(--sun, 130px);
+    transform: translate(-50%, 50%);
+    border-radius: 50%;
+    background: var(--main);
+    color: var(--bg-dark);
+    cursor: pointer;
+    outline: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.solar-sun:hover,
+.solar-sun:focus-visible {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--main) 35%, transparent);
+}
+
+.solar-sun-face {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 11%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    font-weight: bold;
+}
+
+.solar-sun-key {
+    font-size: calc(var(--sun, 130px) * 0.2);
+}
+
+.solar-sun-label {
+    font-size: max(11px, calc(var(--sun, 130px) * 0.095));
+}
+
+/* A planet is a point moved by engine.js; its dot is centred on it, its name above */
+.solar-planet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    cursor: pointer;
+    outline: none;
+    will-change: transform;
+}
+
+.solar-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border-radius: 50%;
+    background: var(--c);
+    color: var(--bg-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+/* An invisible ring around the dot makes small planets easy to hit */
+.solar-dot::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+}
+
+.solar-label {
+    position: absolute;
+    left: 0;
+    bottom: 18px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 0.8rem;
+    color: var(--fg);
+    padding: 1px 4px;
+    transition: color 0.2s;
+}
+
+.solar-key {
+    margin-left: 0.7ch;
+    color: var(--comment);
+}
+
+.solar-planet:hover .solar-dot,
+.solar-planet:focus-visible .solar-dot {
+    transform: scale(1.18);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.solar-planet:hover .solar-label,
+.solar-planet:focus-visible .solar-label {
+    color: var(--c);
+}
+
+/* The chosen body flashes while the dashboard leaves */
+.solar-planet.launch .solar-dot {
+    transform: scale(1.5);
+    box-shadow: 0 0 22px var(--c);
+}
+
+.solar-sun.launch {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--main) 40%, transparent);
+}
+
+@media (max-width: 768px) {
+    .solar-label {
+        font-size: 0.72rem;
+    }
+
+    .solar-dot {
+        width: 22px;
+        height: 22px;
+        margin: -11px 0 0 -11px;
+        font-size: 10px;
+    }
+}
+
+/* The little ship that carries the visitor into the site (launchShip in engine.js) */
+.warp-ship {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 10001;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.warp-ship svg {
+    display: block;
+    overflow: visible;
+}
+
+.warp-hull {
+    fill: var(--fg);
+}
+
+.warp-window {
+    fill: var(--main);
+}
+
+.warp-flame {
+    fill: var(--second);
+    animation: warpFlame 0.08s linear infinite alternate;
+    transform-origin: 0 13px;
+}
+
+@keyframes warpFlame {
+    from { transform: scaleY(0.7); }
+    to   { transform: scaleY(1.25); }
+}

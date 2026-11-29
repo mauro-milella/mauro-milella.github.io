@@ -43,18 +43,25 @@ const config = {
         ],
         // A line under the theme dots crediting the template this site grew from
         credit: 'built on <a href="https://github.com/vojay-dev/neovim-web">neovim-web</a> by <a href="https://github.com/vojay-dev">Volker Janz</a>',
+        // The hero menu is a small solar system: the primary action is the sun,
+        // the others are planets, listed from the innermost orbit outwards.
         // cmd: a file name, a ':command', or a dashboard built-in ('@telescope',
-        // '@theme', '@cv') that runs on top of the dashboard and keeps it open
+        // '@theme', '@cv') that runs on top of the dashboard and keeps it open.
+        // color: a theme colour name; angle: where the planet rests on its orbit,
+        // in degrees (-180 = far left, -90 = straight up, 0 = far right)
         actions: [
-            // { key: 'h', icon: 'fas fa-home',     label: 'Home',  cmd: 'home' },
-            // The one way into the site: a click (or the Enter key while it is selected)
+            // The one way into the site: a click on the sun, or the Enter key
             { key: '↵', icon: 'fas fa-arrow-right-to-bracket', label: 'Enter', cmd: 'about', primary: true },
-            { key: '/', icon: 'fas fa-magnifying-glass',  label: 'Find anything', cmd: '@telescope' },
-            { key: 'c', icon: 'fas fa-envelope',          label: 'Contact',       cmd: ':contact' },
-            { key: 'd', icon: 'fas fa-file-arrow-down',   label: 'Download CV',   cmd: '@cv' },
-            { key: '?', icon: 'fas fa-terminal',          label: 'Help',          cmd: ':help' },
-            // { key: 's', icon: 'fas fa-database', label: 'SQL',   cmd: ':sql' },
-            // { key: 'g', icon: 'fas fa-gamepad',  label: 'Snake', cmd: ':snake' },
+            { key: '?', icon: 'fas fa-terminal',         label: 'Help',          cmd: ':help',        color: 'orange', angle: -158 },
+            { key: '/', icon: 'fas fa-magnifying-glass', label: 'Find anything', cmd: '@telescope',   color: 'cyan',   angle: -22 },
+            // orbit: share an orbit with another planet (0 = innermost); without it,
+            // each planet gets the next orbit out
+            { key: 'c', icon: 'fas fa-envelope',         label: 'Contact',       cmd: ':contact',     color: 'red',    angle: -84, orbit: 1 },
+            { key: 'j', icon: 'fas fa-diagram-project',  label: 'Projects',      cmd: 'projects',     color: 'purple', angle: -126 },
+            { key: 't', icon: 'fas fa-chalkboard-user',  label: 'Teaching',      cmd: 'teaching',     color: 'yellow', angle: -50 },
+            { key: 'p', icon: 'fas fa-book-open',        label: 'Publications',  cmd: 'publications', color: 'blue',   angle: -92 },
+            // Kept off the hero for now; still reachable as :cv
+            // { key: 'd', icon: 'fas fa-file-arrow-down', label: 'Download CV',   cmd: '@cv' },
         ]
     },
 
