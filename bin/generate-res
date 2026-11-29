@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Scan res/<kind>/*.md (posts, articles, projects, teaching), read each file's header
+(the block between the two --- lines) and write res/<kind>/index.json, newest
+first. Every file uses the same header; see res/README.md."""
+
+import json
+import os
+import re
+
+RES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'res')
+KINDS = ['posts', 'articles', 'projects', 'teaching']
+
+
+def read_header(filepath):
+    with open(filepath, 'r', encoding='utf-8') as f:
+        text = f.read()
+
+    match = re.match(r'^---\n(.*?)\n---', text, re.DOTALL)
+    if not match:
+        return None
+
+    meta = {}
+    current_key = None
+    list_values = []
+
+    for line in match.group(1).split('\n'):
+        if re.match(r'^\s*#', line):
+            continue
+
+        # List item (e.g. "  - python")
+        list_match = re.match(r'^\s+-\s+(.+)', line)
+        if list_match and current_key:
+            list_values.append(list_match.group(1).strip().strip("'\""))
+            meta[current_key] = list_values
+            continue
+
+        # Key-value pair, with an optional "# comment" after the value
+        kv_match = re.match(r'^(\w+):\s*(.*)', line)
+        if kv_match:
+            current_key = kv_match.group(1)
+            val = re.sub(r'\s+#.*$', '', kv_match.group(2)).strip()
+
+            # Inline list: tags: [a, b, c]
+            inline_list = re.match(r'^\[(.*)\]$', val)
+            if inline_list:
+                meta[current_key] = [v.strip().strip("'\"") for v in inline_list.group(1).split(',') if v.strip()]
+                list_values = meta[current_key]
+            elif val:
+                meta[current_key] = val.strip("'\"")
+                list_values = []
+            else:
+                list_values = []
+
+    return meta
+
+
+def build(kind):
+    folder = os.path.join(RES_DIR, kind)
+    os.makedirs(folder, exist_ok=True)
+    items = []
+
+    for filename in sorted(os.listdir(folder)):
+        if not filename.endswith('.md'):
+            continue
+        meta = read_header(os.path.join(folder, filename))
+        if not meta or 'title' not in meta:
+            print(f"  Skipping {kind}/{filename} (no header or no title)")
+            continue
+        item = {'slug': filename[:-3]}
+        item.update(meta)
+        if isinstance(item.get('tags'), str):
+            item['tags'] = [item['tags']]
+        items.append(item)
+
+    # Newest first; files without a date go last
+    items.sort(key=lambda i: i.get('date', ''), reverse=True)
+
+    out_path = os.path.join(folder, 'index.json')
+    with open(out_path, 'w', encoding='utf-8') as f:
+        json.dump(items, f, indent=2, ensure_ascii=False)
+        f.write('\n')
+    print(f"  res/{kind}/index.json: {len(items)} item(s)")
+
+
+def main():
+    for kind in KINDS:
+        build(kind)
+
+
+if __name__ == '__main__':
+    main()
