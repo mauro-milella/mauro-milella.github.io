@@ -1,7 +1,7 @@
-<!-- The cards below come from the files in res/posts/ (see res/README.md);
+<!-- The list below comes from the files in res/posts/ (see res/README.md);
      run `make res` after adding one. -->
 
-# :fas fa-box-archive: Archive
+# Archive
 
 Random stuff I write: notes, thoughts and whatever crosses my mind.
 

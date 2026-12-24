@@ -1,7 +1,7 @@
-<!-- The cards below come from the files in res/articles/ (see res/README.md);
+<!-- The list below comes from the files in res/articles/ (see res/README.md);
      run `make res` after adding one. -->
 
-# :fas fa-book-open: Publications
+# Publications
 
 ## Journal Articles
 

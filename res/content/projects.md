@@ -1,7 +1,7 @@
-<!-- The cards below come from the files in res/projects/ (see res/README.md);
+<!-- The list below comes from the files in res/projects/ (see res/README.md);
      run `make res` after adding one. -->
 
-# :fas fa-diagram-project: Projects
+# Projects
 
 The academic side of my work: research projects, software and tools.
 

@@ -149,7 +149,7 @@ article { position: relative; z-index: 1; max-width: 36rem; overflow-wrap: break
 #text img { max-width: 100%; height: auto; }
 #text li::marker { color: var(--c); }
 #text strong { color: var(--c); }
-[data-place="about"] #text > p:nth-of-type(2)::first-letter {
+[data-place="about"] #text > p:first-of-type::first-letter {
   float: left; padding: .06em .1em 0 0; color: var(--c); font: 4.1rem/.78 var(--title);
 }
 code { font: .85em ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; }

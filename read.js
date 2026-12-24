@@ -15,7 +15,6 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function inline(s) {
   const code = [];
   return s
-    .replace(/:fa[a-z]* fa-[\w-]+:\s*/g, '') // the icon font of the old site
     .replace(/`([^`]+)`/g, (_, c) => `\u0001${code.push(esc(c)) - 1}\u0001`)
     .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')

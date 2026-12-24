@@ -13,7 +13,7 @@ It is a modular benchmarking framework, written in C, for comparing sorting algo
 
 **[See the code on GitHub](https://github.com/mauro-milella/sorting-algorithms)**
 
-## :fas fa-list-ol: algorithms
+## Algorithms
 
 - insertion sort
 - merge sort, and a hybrid insertion-merge sort
@@ -24,7 +24,7 @@ It is a modular benchmarking framework, written in C, for comparing sorting algo
 
 Some of them, such as tim sort, are designed to exploit patterns already present in the data, so the way test inputs are generated can be customised too.
 
-## :fas fa-gears: how it works
+## How it works
 
 A configuration file says which algorithms to run, on which input sizes, how many times and with which random seed.
 For each algorithm, the benchmark generates a random input, measures the running time, checks that the output is really sorted, repeats, and keeps the average.
@@ -34,7 +34,7 @@ This is what makes the framework easy to extend, for example to benchmark other 
 
 The running times are written as a matrix in the results folder and, if gnuplot is installed, also drawn as a plot like the one above.
 
-## :fas fa-terminal: try it
+## Try it
 
 1. Fill a configuration file following `config/config.toml.example`.
 2. Run `make`.
