@@ -2,11 +2,11 @@
 title: "Dreamchaser"
 date: 2026-11-29
 description: "Aubrey's tale: a pixel-art platformer made with Godot, playable in the browser. Still a work in progress."
-image: res/images/dreamchaser.png
+image: res/images/dreamchaser.webp
 tags: [game, godot, pixel art]
 ---
 
-![Six worlds of Dreamchaser: Sempreneve, Girasolandia, the land of candies, the great tree, the flying castle and the demon realm](res/images/dreamchaser.png)
+![Six worlds of Dreamchaser: Sempreneve, Girasolandia, the land of candies, the great tree, the flying castle and the demon realm](res/images/dreamchaser.webp)
 
 I made this game for my beautiful girlfriend.
 

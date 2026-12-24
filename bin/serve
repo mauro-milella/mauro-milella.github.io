@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Serve this folder on http://localhost:8000, telling the browser never to keep old copies."""
+import http.server
+import os
+
+
+class Fresh(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+print('http://localhost:8000')
+try:
+    http.server.ThreadingHTTPServer(('', 8000), Fresh).serve_forever()
+except KeyboardInterrupt:
+    pass

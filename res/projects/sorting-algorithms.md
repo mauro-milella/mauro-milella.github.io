@@ -2,11 +2,11 @@
 title: "Sorting algorithms"
 date: 2026-02-24
 description: "A small C framework for benchmarking sorting algorithms and their optimisations, written as a workshop for the Algorithms and Data Structures course at the University of Ferrara."
-image: res/images/sorting-algorithms.png
+image: res/images/sorting-algorithms.webp
 tags: [c, algorithms, benchmarking, teaching]
 ---
 
-![Running time of insertion sort, merge sort, hybrid insertion-merge sort, quick sort and tim sort on inputs of size up to 1000](res/images/sorting-algorithms.png)
+![Running time of insertion sort, merge sort, hybrid insertion-merge sort, quick sort and tim sort on inputs of size up to 1000](res/images/sorting-algorithms.webp)
 
 *Sorting algorithms* is one of the two workshops I prepared for the Algorithms and Data Structures course at the University of Ferrara.
 It is a modular benchmarking framework, written in C, for comparing sorting algorithms and the optimisations that make them faster in practice.

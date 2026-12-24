@@ -8,3 +8,6 @@
 *.txt
 
 TODO.md
+
+# The font licences must travel with the fonts
+!fonts/*.txt

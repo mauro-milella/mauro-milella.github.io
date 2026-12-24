@@ -3,6 +3,6 @@
 
 # :fas fa-diagram-project: Projects
 
-The academic side of my work: research projects, software and tools. Click a card to read more.
+The academic side of my work: research projects, software and tools.
 
 <div data-list="projects" data-empty="No projects yet."></div>
